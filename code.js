@@ -42,6 +42,8 @@ var camera = {
 };
 
 
+var game_state = "level select";        // [main menu, level select, main game, end screen]
+
 function gameObj(x,y,w,h,img,img_offset=null){
     this.x = x;
     this.y = y;
@@ -279,7 +281,7 @@ function timingWindow(){
 
 //////////////////  RENDER FUNCTIONS  ////////////////////
 
-function render(){
+function renderMainGame(){
 	ctx.save();
 	//ctx.translate(-camera.x, -camera.y);		//camera
 	ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -346,6 +348,12 @@ function render(){
     ctx.font = "24px Squartiqa, Impact, sans-serif";
     ctx.fillText("Score: " + good_jumps, canvas.width-100, 50);
 
+    if(songLoading){
+        ctx.textAlign = "center";
+        ctx.font = "32px Squartiqa, Impact, sans-serif";
+        ctx.fillText("Loading song...", canvas.width / 2, canvas.height / 2 - 40);
+    }
+
 
 
 
@@ -363,6 +371,122 @@ function render(){
 
 
 	ctx.restore();
+}
+
+// show the main menu
+function renderMainMenu(){
+    // for now show the level selection (TODO: change the play, settings, etc.)
+    renderLevelSelect();
+}
+
+// show the level selection screen
+// (the song cards + arrows are HTML in #levelSelectOuter, overlaid on the canvas;
+//  the canvas only draws the background and the title underneath them)
+var LS_SETTINGS = {
+    song_screen : 0,        // which page of songs is showing
+    per_page : 6,           // 2 rows of 3
+    per_row : 3
+}
+
+var songLoading = false;    // true while the picked song's mp3 is being downloaded/decoded
+
+function renderLevelSelect(){
+    ctx.drawImage(bgCoinIMG, 0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#000";
+    ctx.font = "36px Squartiqa, Impact, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText("LEVEL SELECTION", canvas.width / 2, 48);
+}
+
+function songPageCount(){
+    return Math.max(1, Math.ceil(Object.keys(SONG_LIST_DATA).length / LS_SETTINGS.per_page));
+}
+
+// fill the overlay with the current page of 6 songs
+function buildSongPage(){
+    let song_names = Object.keys(SONG_LIST_DATA);
+    let pages = songPageCount();
+    LS_SETTINGS.song_screen = Math.min(Math.max(0, LS_SETTINGS.song_screen), pages - 1);
+
+    let rows = document.querySelectorAll("#levelSelectInner .songRow");
+    rows.forEach(r => r.innerHTML = "");
+
+    let first = LS_SETTINGS.song_screen * LS_SETTINGS.per_page;
+    for(let i = 0; i < LS_SETTINGS.per_page; i++){
+        let card = document.createElement("div");
+        card.className = "song";
+
+        let name = song_names[first + i];
+        if(name === undefined){
+            card.classList.add("empty");        // placeholder so the grid keeps its shape
+        }else{
+            let title = document.createElement("div");
+            title.className = "songTitle";
+            title.textContent = name;
+            let artist = document.createElement("div");
+            artist.className = "songArtist";
+            artist.textContent = SONG_LIST_DATA[name].artist || "";
+            card.appendChild(title);
+            card.appendChild(artist);
+            card.addEventListener("click", function(){ selectSong(name); });
+        }
+        rows[Math.floor(i / LS_SETTINGS.per_row)].appendChild(card);
+    }
+
+    // only show the arrows when there's a page to go to
+    document.getElementById("prevSet").classList.toggle("disabled", LS_SETTINGS.song_screen <= 0);
+    document.getElementById("nextSet").classList.toggle("disabled", LS_SETTINGS.song_screen >= pages - 1);
+    document.getElementById("pageLabel").textContent = "Page " + (LS_SETTINGS.song_screen + 1) + " / " + pages;
+}
+
+// dir = -1 for the left arrow, +1 for the right arrow
+function changeSongPage(dir){
+    LS_SETTINGS.song_screen += dir;
+    buildSongPage();
+}
+
+// show/hide the song selection overlay
+function showLevelSelect(show){
+    document.getElementById("levelSelectOuter").classList.toggle("hidden", !show);
+}
+
+// a song card (or the dropdown) was clicked: load it and switch to the game
+function selectSong(song_name){
+    if(!SONG_LIST_DATA[song_name])
+        return;
+
+    document.getElementById("songSelect").value = song_name;   // keep the dropdown in sync
+    ALL_OBSTACLES = [];
+    ALL_OBJS = [player];
+    GAME_OVER = true;           // no obstacles until the song actually starts
+    songLoading = true;
+
+    game_state = "main game";
+    showLevelSelect(false);
+    loadSong(song_name, true);  // starts the music + resets the map once decoded
+}
+
+// show the end screen
+function renderEndScreen(){
+
+}
+
+
+
+
+
+// changes what gets rendered based on the game state
+function render(){
+    if (game_state == "main game")
+        renderMainGame();
+    else if(game_state == "main menu")
+        renderMainMenu();
+    else if(game_state == "end screen")
+        renderEndScreen();
+    else if(game_state == "level select")
+        renderLevelSelect();
 }
 
 
@@ -444,6 +568,8 @@ function update(){
         }else{
             hits = 0; // reset hits for non-hard mode
             HARDNESS--; // reset hardness for non-hard mode
+            if (HARDNESS < 1)
+                HARDNESS = 1;
             good_jumps = 0; // reset good jumps for non-hard mode
         }
     }

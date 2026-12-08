@@ -104,10 +104,13 @@ function loadMusic(e){
 	playMusic();
 }
 
-function loadSong(song_name){
+// autoplay = true starts the song (and the game) as soon as it's decoded
+function loadSong(song_name, autoplay = false){
 	let song_data = SONG_LIST_DATA[song_name];
 	if(!song_data)
 		return;
+	song = null;		// don't let the old song's buffer count as "loaded" while this one decodes
+	aud.pause();
 	aud.src = song_data.file;
 	aud.load();
 
@@ -137,12 +140,18 @@ function loadSong(song_name){
 			getBeats([song.buffer.getChannelData(0), song.buffer.getChannelData(1)]);
 			calculateBPM(!song_data.bpm);
 			resetMusic();
-		})
-		.catch(error => console.error('Error loading song:', error));
+			songLoading = false;
 
-	// finally play the song
-	playMusic();
-	
+			if(autoplay && SONG_NAME == song_name){		// ignore if another song was picked meanwhile
+				context.resume();
+				aud.play();
+				resetMap();
+			}
+		})
+		.catch(error => {
+			songLoading = false;
+			console.error('Error loading song:', error);
+		});
 }
 
 function updateBPMSlider(){
@@ -405,6 +414,7 @@ function audio_init(){
                 songSelect.appendChild(option);
 				SONG_LIST_DATA[song.title] = song;		// Store the song data in the SONG_LIST_MP3S object
             });
+			buildSongPage();		// fill in the song selection overlay
         })
         .catch(error => console.error('Error loading song list:', error));
 

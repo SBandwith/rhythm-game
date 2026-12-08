@@ -6,15 +6,20 @@
 				background-color:#ffffff;
 				text-align: center;
 			}
-			#game{
+			#gameArea{
 				width:720px;
 				height:400px;
+				position:relative;
+				margin: auto;
+				
+
+			}
+			#game{
+				width:100%;
+				height:100%;
 				border:2px solid #000000;
 				background-color:#dedede;
 				padding-left: 0;
-				padding-right: 0;
-				margin-left: auto;
-				margin-right: auto;
 
 				/* scale up pixels */
 				image-rendering: -moz-crisp-edges;
@@ -29,6 +34,93 @@
 				margin-top:10px;
 			}
 
+			/* song selection overlay (sits on top of the canvas) */
+			#levelSelectOuter{
+				width:100%;
+				height:100%;
+				z-index:3;
+				position: absolute;
+				top:0;
+				left:0;
+				box-sizing: border-box;
+				padding: 80px 12px 20px;	/* leave room for the title drawn on the canvas */
+				display:flex;
+				align-items: center;
+				justify-content: space-between;
+				font-family: sans-serif;
+			}
+			#levelSelectOuter.hidden{
+				display:none;
+			}
+			#levelSelectInner{
+				flex: 1;
+				display:flex;
+				flex-direction: column;
+				gap: 14px;
+			}
+			.songRow{
+				display:flex;
+				justify-content: center;
+				gap: 14px;
+			}
+			.song{
+				width: 180px;
+				height: 120px;
+				box-sizing: border-box;
+				padding: 10px;
+				border: 3px solid #5F3B36;
+				border-radius: 10px;
+				background: rgba(255, 244, 220, 0.92);
+				color: #5F3B36;
+				cursor: pointer;
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				align-items: center;
+				text-align: center;
+				user-select: none;
+				transition: transform 0.1s, background 0.1s;
+			}
+			.song:hover{
+				transform: scale(1.05);
+				background: #ffd36b;
+			}
+			.song.empty{
+				visibility: hidden;		/* keeps the grid shape on the last page */
+			}
+			.song .songTitle{
+				font-size: 20px;
+				line-height: 1.1;
+			}
+			.song .songArtist{
+				font-size: 16px;
+				margin-top: 10px;
+				opacity: 0.8;
+			}
+			.arrow{
+				width: 50px;
+				height: 50px;
+				border: 3px solid #5F3B36;
+				border-radius: 50%;
+				background: rgba(255, 244, 220, 0.92);
+				color: #5F3B36;
+				font-size: 28px;
+				line-height: 1;
+				cursor: pointer;
+				flex-shrink: 0;
+			}
+			.arrow:hover{
+				background: #ffd36b;
+			}
+			.arrow.disabled{
+				visibility: hidden;
+			}
+			#pageLabel{
+				text-align: center;
+				color: #5F3B36;
+				font-size: 16px;
+			}
+
 			#gameStats{
 				display: flex;
 				justify-content: space-between;
@@ -38,6 +130,7 @@
 			#gameStats p{
 				margin: auto;
 			}
+
 			#settings{
 				width: 320px;
 				margin: 1.5em auto;
@@ -90,7 +183,7 @@
 			/* import font */
 			@font-face {
 				font-family: 'Squartiqa';
-				src: url('rhythm-game/assets/fonts/Squartiqa4FStrike.ttf') format('truetype');
+				src: url('assets/fonts/Squartiqa4FStrike.ttf') format('truetype');
 				font-weight: normal;
 				font-style: normal;
 			}
@@ -99,12 +192,26 @@
 
 	<body onload="init()">
 		<!--<div id="debugBar"><p id="debug" style="color:white">...</p></div>-->
-		<canvas id='game'>Browser does not support HTML5 canvas</canvas>
+		<div id="gameArea">
+			<canvas id='game'>Browser does not support HTML5 canvas</canvas>
+			<!-- level select overlay -->
+			<div id="levelSelectOuter">
+				<button id="prevSet" class="arrow" onclick="changeSongPage(-1)">&#9664;</button>
+				<div id="levelSelectInner">
+					<!-- song cards are filled in by buildSongPage() in code.js -->
+					<div class="songRow"></div>
+					<div class="songRow"></div>
+					<div id="pageLabel"></div>
+				</div>
+				<button id="nextSet" class="arrow" onclick="changeSongPage(1)">&#9654;</button>
+			</div>
+		</div>
+		
 
 		
 		<div id="stats">
 			<div>
-				<select id="songSelect" onchange="loadSong(this.value)">
+				<select id="songSelect" onchange="selectSong(this.value)">
 					<option value="">Select a song</option>
 					<!-- TODO: add songs from songlist.json -->
 				</select>
@@ -183,6 +290,7 @@
 
 		<!-- ui -->
 		 <img src="assets/imgs/background_blank.png" class="gameIMG" id="bgIMG">
+		 <img src="assets/imgs/background_coin.png" class="gameIMG" id="bgCoinIMG">
 		<img src="assets/imgs/heart.png" class="gameIMG" id="heartIMG">
 		<img src="assets/imgs/heart_empty.png" class="gameIMG" id="heartEmptyIMG">
 		
