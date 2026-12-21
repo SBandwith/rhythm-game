@@ -22,15 +22,25 @@ var GAME_OVER = true;
 var SONG_BPM = 80;          // beats per minute of the current song
 var SONG_NAME = "None";     // name of the current song
 var SONG_OFFSET = 0;        // time (s) in the mp3 of the first beat (from songlist.json)
+var SONG_HYPE_PTS = [];     // array of hype points (beats) in the current song
 var musicOffset = 0;        // user calibration (s) for audio/keyboard lag; + = obstacles later
 var HARDNESS = 1;
+
+
+var MAX_STAR_AMT = 10;      // maximum number of stars that can show up during a song
+var stars_generated = 0;    // number of stars that have been generated so far
+var stars_collected = 0;    // number of stars that have been collected so far
+var frenzy_stars_collected = 0;    // number of frenzy stars that have been collected so far
 
 var LEAD_IN_BEATS = 4;      // no obstacles for the first few beats of the song
 
 var UP_LEVEL_CT = 4;
 
 var hits = 0;
-var good_jumps = 0;
+var good_jumps = 0;         // current succesful jumps in the song
+var total_jumps = 0;        // total jumps made in song
+var streak = 0;             // longest jump streak
+var song_score = 0;         // current score for the song playing
 var custom_beat_mark = [];  // song times (s) of the player's jumps
 var lastJumpError = null;   // how far the last jump was from the nearest beat (s)
 
@@ -42,7 +52,7 @@ var camera = {
 };
 
 
-var game_state = "level select";        // [main menu, level select, main game, end screen]
+var game_state = "end screen";        // [main menu, level select, main game, end screen]
 
 function gameObj(x,y,w,h,img,img_offset=null){
     this.x = x;
@@ -92,6 +102,21 @@ class Obstacle{
     }
 }
 
+class Star extends Obstacle{
+    constructor(arriveTime, beatIndex, y, w, h){
+        super(arriveTime, beatIndex, y, w, h);
+        this.bbox = new bBox(0, 0, w, h);
+        this.img = document.getElementById("starIMG");
+    }
+}
+
+class FrenzyStar extends Star{
+    constructor(arriveTime, beatIndex, y, w, h){
+        super(arriveTime, beatIndex, y, w, h);
+        this.img = document.getElementById("frenzyStarIMG");
+    }
+}
+
 //added function
 function randomObstacle(obs) {
     let randomNum = Math.floor(Math.random() * 3);
@@ -99,9 +124,8 @@ function randomObstacle(obs) {
         obs.img = document.getElementById("spikeIMG");
     } else if (randomNum == 1) {
         obs.img = document.getElementById("waterIMG");
-    // test with star -- replace star as collectable later
     } else {
-        obs.img = document.getElementById("starIMG");
+        obs.img = document.getElementById("vineIMG");
     } 
     return obs;
 }
@@ -118,6 +142,7 @@ var ground = new gameObj(0,GROUND_Y,canvas.width,100,null);
 
 var ALL_OBJS = [player];
 var ALL_OBSTACLES = [];
+var ALL_STARS = [];
 
 var nextBeat = 0;       // index of the next beat we haven't decided on yet
 
@@ -194,9 +219,9 @@ function songTime(){
 
 // how many beats apart obstacles are at each level
 function beatSpacing(){
-    if(HARDNESS >= 3) return 1;
-    if(HARDNESS == 2) return 2;
-    return 4;
+    if(HARDNESS >= 3) return 2;
+    if(HARDNESS == 2) return 4;
+    return 8;
 }
 
 // how long an obstacle is on screen before it reaches the player
@@ -224,8 +249,18 @@ function scheduleObstacles(t){
     if(GAME_OVER || aud.paused)
         return;
 
-    while(arriveTimeForBeat(nextBeat) - lookAhead() <= t){
+    while(arriveTimeForBeat(nextBeat) - lookAhead() <= t && nextBeat < (totBeats-4)){
         let k = nextBeat++;
+
+        // if a hype point is scheduled for this beat, spawn a frenzy star
+        let hypePoint = SONG_HYPE_PTS.includes(k);
+        if(hypePoint){
+            let o = new FrenzyStar(arriveTimeForBeat(k), k, GROUND_Y - JUMP_HEIGHT - 32, 32, 32);
+            ALL_OBJS.push(o);
+            ALL_STARS.push(o);
+        }
+
+
         if(k % beatSpacing() != 0)
             continue;
         if(arriveTimeForBeat(k) - lookAhead() < t - 0.25)
@@ -233,12 +268,45 @@ function scheduleObstacles(t){
         
         let o = new Obstacle(arriveTimeForBeat(k), k, GROUND_Y-32, 32, 32);
         o = randomObstacle(o);
+
+        // add the star with random chance based on song duration and how many stars are left
+        generateStar();
+        console.log("Star chance: " + starChance());
+
         console.log(o);
         ALL_OBJS.push(o);
         ALL_OBSTACLES.push(o);
     }
 }
 
+// # of beats left in the song / level (8,4,2)
+function calcObstLeft(){
+    return (totBeats-nextBeat) / beatSpacing();
+}
+
+function starChance(){
+    return (MAX_STAR_AMT - stars_generated) / calcObstLeft();
+}
+
+
+// with random percent chance based on song duration and how many stars are left
+// TODO: Add a variable in the songlist.json for how many stars to generate for the song; null value = 10
+function generateStar(){
+    // determine if a star should be generated based on random chance
+    let chance = starChance(); // 10% chance for now, can be adjusted based on song duration and remaining stars
+
+    if(Math.random() < chance){
+        let y = GROUND_Y - JUMP_HEIGHT - 32; // place the star above the ground
+        let w = 32;
+        let h = 32;
+        let arriveTime = songTime() + lookAhead();
+        let beatIndex = nextBeat;
+        let star = new Star(arriveTime, beatIndex, y, w, h);
+        stars_generated++;
+        ALL_OBJS.push(star);
+        ALL_STARS.push(star);
+    }
+}
 
 ////////////////   COLLISIONS FUNCTIONS   /////////////////
 
@@ -326,6 +394,15 @@ function renderMainGame(){
         }
     });
 
+    // draw stars based on star chance
+    ALL_STARS.forEach(function(star) {
+        if(star.img != null && star.alive) {
+            star.render(ctx, 1.5); // draw obstacles at 1.5x size
+        }else{
+            ctx.fillRect(star.x, star.y, star.w, star.h);
+        }
+    });
+
 
     // fonts setting
     ctx.fillStyle = "#5F3B36";
@@ -333,20 +410,35 @@ function renderMainGame(){
     ctx.textBaseline = "top";
 
     // song title
-    ctx.font = "32px Squartiqa, Impact, sans-serif";
-    ctx.fillText("Song: " + SONG_NAME, 10, 10);
+    // ctx.font = "32px Squartiqa, Impact, sans-serif";
+    // ctx.fillText("Song: " + SONG_NAME, 10, 10);
 
     // level
     ctx.font = "24px Squartiqa, Impact, sans-serif";
-    ctx.fillText("Level: " + HARDNESS, 10, 50);
+    ctx.fillText("Level: " + HARDNESS, 10, 10);
+
+    // streak amount
+    ctx.font = "24px Squartiqa, Impact, sans-serif";
+    ctx.fillText("Streak: " + streak, 10, 50);
+
+    // current jumps in a row
+    ctx.fillStyle = "#0008ff";
+    ctx.font = "24px Squartiqa, Impact, sans-serif";
+    ctx.fillText(good_jumps, (canvas.width/2)-12, 10);
 
     // star count
+    ctx.fillStyle = "#5F3B36";
+    ctx.drawImage(starIMG, canvas.width-200, 8, 32, 32);
     ctx.font = "24px Squartiqa, Impact, sans-serif";
-    ctx.fillText("Stars: ", canvas.width-150, 20);
+    ctx.fillText(stars_collected, canvas.width-160, 10);
+
+    ctx.drawImage(frenzyStarIMG, canvas.width-110, 8, 32, 32);
+    ctx.font = "24px Squartiqa, Impact, sans-serif";
+    ctx.fillText(frenzy_stars_collected, canvas.width-70, 10);
 
     // score
     ctx.font = "24px Squartiqa, Impact, sans-serif";
-    ctx.fillText("Score: " + good_jumps, canvas.width-100, 50);
+    ctx.fillText("Score: " + song_score, canvas.width-200, 50);
 
     if(songLoading){
         ctx.textAlign = "center";
@@ -355,19 +447,26 @@ function renderMainGame(){
     }
 
 
-
+    // DEBUG: show the current beat #
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 24px Arial";
+    ctx.fillText("Beat #: " +  (nextBeat-4), canvas.width/2, canvas.height-50);
 
 
     // DEBUG: render the bounding boxes of all objects
 
     // debug render the bounding boxes of all objects
     ALL_OBJS.forEach(function(obj) {
+        if(!obj)
+            return;
         ctx.strokeStyle = "#ff0000";
         ctx.strokeRect(obj.bbox.x + obj.x, obj.bbox.y + obj.y, obj.bbox.w, obj.bbox.h);
     });
 
     ctx.strokeStyle = "#0000ff";
     ctx.strokeRect(player.bbox.x + player.x, player.bbox.y + player.y, player.bbox.w, player.bbox.h);
+
+
 
 
 	ctx.restore();
@@ -393,7 +492,8 @@ var songLoading = false;    // true while the picked song's mp3 is being downloa
 function renderLevelSelect(){
     ctx.drawImage(bgCoinIMG, 0, 0, canvas.width, canvas.height);
 
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = "#5F3B36";
+
     ctx.font = "36px Squartiqa, Impact, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
@@ -439,6 +539,24 @@ function buildSongPage(){
     document.getElementById("prevSet").classList.toggle("disabled", LS_SETTINGS.song_screen <= 0);
     document.getElementById("nextSet").classList.toggle("disabled", LS_SETTINGS.song_screen >= pages - 1);
     document.getElementById("pageLabel").textContent = "Page " + (LS_SETTINGS.song_screen + 1) + " / " + pages;
+
+
+    // if not on the level select
+    toggleMenu();
+}
+
+// toggle showing the song select menu
+function toggleMenu(){
+    if(game_state == "level select"){
+        document.getElementById("levelSelectOuter").style.display = "flex";
+        document.getElementById("endMenuOuter").style.display = "none";
+    }else if(game_state == "end screen"){
+        document.getElementById("levelSelectOuter").style.display = "none";
+        document.getElementById("endMenuOuter").style.display = "flex";
+    }else{
+        document.getElementById("levelSelectOuter").style.display = "none";
+        document.getElementById("endMenuOuter").style.display = "none";
+    }
 }
 
 // dir = -1 for the left arrow, +1 for the right arrow
@@ -452,13 +570,41 @@ function showLevelSelect(show){
     document.getElementById("levelSelectOuter").classList.toggle("hidden", !show);
 }
 
+// play the song again
+function repeatSong(){
+    if(SONG_NAME){
+        selectSong(SONG_NAME);
+    }
+}
+
+// go to the song selection screen
+function gotoSongSelect(){
+    game_state = "level select";
+    toggleMenu();
+}
+
+// go to the main menu
+function gotoMainMenu(){
+    game_state = "main menu";
+    toggleMenu();
+}
+
 // a song card (or the dropdown) was clicked: load it and switch to the game
 function selectSong(song_name){
     if(!SONG_LIST_DATA[song_name])
         return;
 
-    document.getElementById("songSelect").value = song_name;   // keep the dropdown in sync
+    
+
+    // document.getElementById("songSelect").value = song_name;   // keep the dropdown in sync
     ALL_OBSTACLES = [];
+    ALL_STARS = [];
+    stars_generated = 0;
+    stars_collected = 0;
+    song_score = 0;
+    total_jumps = 0;
+    streak = 0;
+    good_jumps = 0;
     ALL_OBJS = [player];
     GAME_OVER = true;           // no obstacles until the song actually starts
     songLoading = true;
@@ -466,10 +612,21 @@ function selectSong(song_name){
     game_state = "main game";
     showLevelSelect(false);
     loadSong(song_name, true);  // starts the music + resets the map once decoded
+
+    // set the hype points and max star for the current song
+    SONG_HYPE_PTS = SONG_LIST_DATA[song_name].hype_pts || [];
+    MAX_STAR_AMT = SONG_LIST_DATA[song_name].max_stars || 10;
+
+    // change the song title
+    document.getElementById("songTitleArea").innerHTML = SONG_LIST_DATA[song_name].title || "(Pick a song!)";
+
+    // change the menu as needec
+    toggleMenu();
 }
 
 // show the end screen
 function renderEndScreen(){
+    ctx.drawImage(document.getElementById("winIMG"), 0, 0, canvas.width, canvas.height);
 
 }
 
@@ -495,6 +652,13 @@ function render(){
 function update(){
     let t = songTime();
     let standY = GROUND_Y - player.h;
+
+    // check if song is finished, and if so, switch to the end screen
+    if(aud.ended){
+        game_state = "end screen";
+        GAME_OVER = true;
+        toggleMenu();
+    }
 
     // jump (starts at the moment the key was pressed, not the next frame)
     if(jumpQueued !== null){
@@ -538,6 +702,7 @@ function update(){
                 if(!player.cooldown){
                     hits++;
                     good_jumps = 0;
+
                     player.cooldown = true;
                     setTimeout(function(){
                         player.cooldown = false;
@@ -548,6 +713,9 @@ function update(){
                 if(o.hit)
                     return;
                 good_jumps++;
+                total_jumps++; // increment total jumps for the song
+                if (good_jumps > streak)
+                    streak = good_jumps;
 
                 if(good_jumps > 0 && good_jumps % UP_LEVEL_CT == 0){
                     HARDNESS++; // increase hardness every UP_LEVEL_CT good jumps
@@ -558,13 +726,37 @@ function update(){
             }
         });
         ALL_OBSTACLES = ALL_OBSTACLES.filter(o => o.alive);
+
+
+        // any stars
+        ALL_STARS.forEach(function(s){
+            s.update(t);
+
+            // if touching player, register a hit and apply cooldown
+            if(!s.hit && isColliding(player,s) && !player.cooldown){
+                if(typeof s === "object" && s instanceof FrenzyStar){
+                    frenzy_stars_collected++;
+                }else{
+                    stars_collected++;
+                }
+                s.hit = true; // mark the star as collected
+                s.alive = false;
+                
+            }else if(!s.passed && s.x + s.bbox.x + s.bbox.w < player.x + player.bbox.x){
+                s.passed = true;
+            }
+        });
+        ALL_STARS = ALL_STARS.filter(s => s.alive);
+    
+        // calculate the current song score based on total jumps, streak, and stars collected
+        song_score = total_jumps + (streak*2) + (stars_collected*3) + (frenzy_stars_collected*10);
     }
 
 
     // reduce the level until game over
     if(hits >= 3){
         if(HARDNESS == 1 && !player.invincible){
-            GAME_OVER = true;
+            // GAME_OVER = true;    // if the player dies, game over
         }else{
             hits = 0; // reset hits for non-hard mode
             HARDNESS--; // reset hardness for non-hard mode
@@ -583,6 +775,7 @@ function init(){
     player.invincible = document.getElementById("invincible").checked;
 
     audio_init();
+    toggleMenu();
 }
 
 function resetMap(){
@@ -701,14 +894,8 @@ document.body.addEventListener("keydown", function (e) {
 
 // touchscreen down
 document.body.addEventListener("pointerdown", function (e) {
-    if(inArr(moveKeySet, e.code)){
-		keys[e.code] = true;
-	}else if(inArr(actionKeySet, e.code)){
-		// one jump per press (holding space no longer auto-jumps), timed at the key press
-		if(e.code == space_key && !e.repeat)
-			jumpQueued = songTime();
-		keys[e.code] = true;
-	}
+    if(game_state == "main game" && !e.repeat)
+        jumpQueued = songTime();
 });
 
 //check for key released

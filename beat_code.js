@@ -406,15 +406,11 @@ function audio_init(){
     fetch('songlist.json')
         .then(response => response.json())
         .then(data => {
-            const songSelect = document.getElementById('songSelect');
             data.songs.forEach(song => {
-                const option = document.createElement('option');
-                option.value = song.title;
-                option.innerHTML = song.title + " - " + song.artist;
-                songSelect.appendChild(option);
 				SONG_LIST_DATA[song.title] = song;		// Store the song data in the SONG_LIST_MP3S object
             });
 			buildSongPage();		// fill in the song selection overlay
+			console.log("Songs loaded:", Object.keys(SONG_LIST_DATA));
         })
         .catch(error => console.error('Error loading song list:', error));
 
