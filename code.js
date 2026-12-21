@@ -52,7 +52,7 @@ var camera = {
 };
 
 
-var game_state = "end screen";        // [main menu, level select, main game, end screen]
+var game_state = "level select";        // [main menu, level select, main game, end screen]
 
 function gameObj(x,y,w,h,img,img_offset=null){
     this.x = x;
@@ -249,6 +249,7 @@ function scheduleObstacles(t){
     if(GAME_OVER || aud.paused)
         return;
 
+    let has_star = false;
     while(arriveTimeForBeat(nextBeat) - lookAhead() <= t && nextBeat < (totBeats-4)){
         let k = nextBeat++;
 
@@ -258,24 +259,28 @@ function scheduleObstacles(t){
             let o = new FrenzyStar(arriveTimeForBeat(k), k, GROUND_Y - JUMP_HEIGHT - 32, 32, 32);
             ALL_OBJS.push(o);
             ALL_STARS.push(o);
+            has_star = true;
         }
 
-
+        // check if on beat
         if(k % beatSpacing() != 0)
             continue;
         if(arriveTimeForBeat(k) - lookAhead() < t - 0.25)
             continue;   // we skipped ahead (seek / lag spike): don't spawn obstacles mid-screen
         
+        // add the obstacle
         let o = new Obstacle(arriveTimeForBeat(k), k, GROUND_Y-32, 32, 32);
         o = randomObstacle(o);
-
-        // add the star with random chance based on song duration and how many stars are left
-        generateStar();
-        console.log("Star chance: " + starChance());
 
         console.log(o);
         ALL_OBJS.push(o);
         ALL_OBSTACLES.push(o);
+
+        // add the star with random chance based on song duration and how many stars are left
+        if(!has_star && Math.random() < starChance()){
+            generateStar();
+            console.log("Star chance: " + starChance());
+        }
     }
 }
 
@@ -583,6 +588,7 @@ function repeatSong(){
 
 // go to the song selection screen
 function gotoSongSelect(){
+    console.log("Going to song select screen");
     game_state = "level select";
     toggleMenu();
 }
@@ -658,7 +664,7 @@ function renderEndScreen(){
     // draw the stars collected with frenzy stars at the back
     let star_box_w = canvas.width * 0.8;  // width of the star box
     let num_stars = stars_collected + frenzy_stars_collected;
-    let star_w = star_box_w / Math.min(num_stars, star_per_row);
+    let star_w = Math.max(star_box_w / Math.min(num_stars, star_per_row), 40);
 
     for(let i = 0; i < num_stars; i++){
         let x = ((canvas.width - star_box_w) / 2 + (i%star_per_row) * star_w);
@@ -706,7 +712,7 @@ function update(){
     let standY = GROUND_Y - player.h;
 
     // check if song is finished, and if so, switch to the end screen
-    if(aud.ended){
+    if(aud.ended && game_state == "main game"){
         game_state = "end screen";
         GAME_OVER = true;
         toggleMenu();
