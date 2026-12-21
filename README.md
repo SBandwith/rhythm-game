@@ -1,5 +1,7 @@
 # rhythm-game
 
+Link to the game: [Rhythm-Game](https://sbandwith.github.io/rhythm-game/)
+
 ## Getting Started
 
 Open `index.html` in your web browser and start editing `sketch.js`.
