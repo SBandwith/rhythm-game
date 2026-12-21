@@ -664,7 +664,9 @@ function renderEndScreen(){
     // draw the stars collected with frenzy stars at the back
     let star_box_w = canvas.width * 0.8;  // width of the star box
     let num_stars = stars_collected + frenzy_stars_collected;
-    let star_w = Math.max(star_box_w / Math.min(num_stars, star_per_row), 40);
+    let star_w = Math.min(star_box_w / Math.min(num_stars, star_per_row), 60);
+
+    // let offsetX = star_w * Math.min(num_stars, star_per_row) / 2;
 
     for(let i = 0; i < num_stars; i++){
         let x = ((canvas.width - star_box_w) / 2 + (i%star_per_row) * star_w);
