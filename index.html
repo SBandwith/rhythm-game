@@ -124,7 +124,9 @@
 			#pageLabel{
 				text-align: center;
 				color: #5F3B36;
-				font-size: 16px;
+				font-size: 24px;
+				font-weight: bold;
+				font-family: 'Squartiqa', sans-serif;
 			}
 
 
@@ -142,7 +144,6 @@
 				align-items: center;
 				justify-content: center;
 				font-family: sans-serif;
-				border:3px solid red;
 			}
 			#endMenuOuter.hidden{
 				display:none;
@@ -155,7 +156,6 @@
 				justify-content: center;
 				align-items: center;
 				gap: 20px;
-				border:4px solid green;
 			}
 
 			.endBtn{
@@ -278,6 +278,7 @@
 			<div id="stats">
 				<div>
 					<button id="testPlay" onclick="selectSong('What Makes You Beautiful');">PLAY 1D</button>
+					<button id="testEnd" onclick="testEndScreen()">End Song</button>
 					<button id="playBtn2" onclick="playSong()">Play Song</button>
 					<button id="resetBtn2" onclick="resetMusic()">Reset Song</button>
 				</div>
@@ -359,6 +360,8 @@
 		 <img src="assets/imgs/win.png" class="gameIMG" id="winIMG">
 		<img src="assets/imgs/heart.png" class="gameIMG" id="heartIMG">
 		<img src="assets/imgs/heart_empty.png" class="gameIMG" id="heartEmptyIMG">
+		<img src="assets/imgs/banner.png" class="gameIMG" id="bannerIMG">
+		<img src="assets/imgs/newHighScore.png" class="gameIMG" id="newHighScoreIMG">
 		
 		
 

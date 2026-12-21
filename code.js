@@ -491,6 +491,10 @@ var songLoading = false;    // true while the picked song's mp3 is being downloa
 
 function renderLevelSelect(){
     ctx.drawImage(bgCoinIMG, 0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1.0;
 
     ctx.fillStyle = "#5F3B36";
 
@@ -615,18 +619,66 @@ function selectSong(song_name){
 
     // set the hype points and max star for the current song
     SONG_HYPE_PTS = SONG_LIST_DATA[song_name].hype_pts || [];
-    MAX_STAR_AMT = SONG_LIST_DATA[song_name].max_stars || 10;
+    MAX_STAR_AMT = SONG_LIST_DATA[song_name].max_stars || Math.round(totBeats / 25);
 
     // change the song title
     document.getElementById("songTitleArea").innerHTML = SONG_LIST_DATA[song_name].title || "(Pick a song!)";
 
-    // change the menu as needec
+    // change the menu as needed
     toggleMenu();
+}
+
+function testEndScreen(){
+    game_state = "end screen";
+    toggleMenu();
+    stars_collected = Math.floor(Math.random() * 20) + 4;
+    frenzy_stars_collected = Math.floor(Math.random() * 4);
+    score = Math.floor(Math.random() * 1000);
+    streak = Math.floor(Math.random() * 50);
+
+    // TODO: store the high score in local storage or a database
+    // for now say they beat the highscore
 }
 
 // show the end screen
 function renderEndScreen(){
     ctx.drawImage(document.getElementById("winIMG"), 0, 0, canvas.width, canvas.height);
+
+    ctx.globalAlpha = 0.5;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 1.0;
+    let star_per_row = 12;
+
+    ctx.fillStyle = "#5F3B36";
+    ctx.font = "40px Squartiqa";
+    ctx.textAlign = "center";
+    ctx.fillText("YOU WIN!!!", canvas.width / 2, 50);
+ 
+    // draw the stars collected with frenzy stars at the back
+    let star_box_w = canvas.width * 0.8;  // width of the star box
+    let num_stars = stars_collected + frenzy_stars_collected;
+    let star_w = star_box_w / Math.min(num_stars, star_per_row);
+
+    for(let i = 0; i < num_stars; i++){
+        let x = ((canvas.width - star_box_w) / 2 + (i%star_per_row) * star_w);
+        let y = 70 + Math.floor(i / star_per_row) * star_w;
+        if(i < stars_collected){
+            ctx.drawImage(document.getElementById("starIMG"), x, y, star_w, star_w);
+        }else{
+            ctx.drawImage(document.getElementById("frenzyStarIMG"), x, y, star_w, star_w);
+        }
+    }
+
+
+    ctx.fillStyle = "#5F3B36";
+    ctx.font = "24px Squartiqa";
+    ctx.textAlign = "center";
+    ctx.fillText(`Score: ${song_score}`, canvas.width / 2, canvas.height / 2 - 10);
+    ctx.fillText(`Streak: ${streak}`, canvas.width / 2, canvas.height / 2 + 20);
+
+
+    ctx.drawImage(document.getElementById("newHighScoreIMG"), canvas.width/2 - 150, canvas.height/2 + 20, 300, 100);
 
 }
 
