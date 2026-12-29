@@ -142,6 +142,15 @@ function loadSong(song_name, autoplay = false){
 			resetMusic();
 			songLoading = false;
 
+
+			// set the hype points and max star for the current song
+			console.log(totBeats);
+			SONG_HYPE_PTS = SONG_LIST_DATA[song_name].hype_pts || [];
+			if (!SONG_LIST_DATA[song_name].max_stars)
+				MAX_STAR_AMT = Math.round(totBeats / 25);
+			else
+				MAX_STAR_AMT = SONG_LIST_DATA[song_name].max_stars;
+
 			if(autoplay && SONG_NAME == song_name){		// ignore if another song was picked meanwhile
 				context.resume();
 				aud.play();

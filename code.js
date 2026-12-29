@@ -272,7 +272,7 @@ function scheduleObstacles(t){
         let o = new Obstacle(arriveTimeForBeat(k), k, GROUND_Y-32, 32, 32);
         o = randomObstacle(o);
 
-        console.log(o);
+        // console.log(o);
         ALL_OBJS.push(o);
         ALL_OBSTACLES.push(o);
 
@@ -623,9 +623,7 @@ function selectSong(song_name){
     showLevelSelect(false);
     loadSong(song_name, true);  // starts the music + resets the map once decoded
 
-    // set the hype points and max star for the current song
-    SONG_HYPE_PTS = SONG_LIST_DATA[song_name].hype_pts || [];
-    MAX_STAR_AMT = SONG_LIST_DATA[song_name].max_stars || Math.round(totBeats / 25);
+    console.log("Selected song:", song_name + " stars: " + MAX_STAR_AMT);
 
     // change the song title
     document.getElementById("songTitleArea").innerHTML = SONG_LIST_DATA[song_name].title || "(Pick a song!)";

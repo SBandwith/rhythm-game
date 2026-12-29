@@ -25,7 +25,7 @@
         {"title": "Another One Bites The Dust", "artist": "Queen", "file": "assets/mp3s/Queen - Another One Bites The Dust.mp3",
             "offset": 0.446, "bpm": 109.93, "speed": 0, "gravity": 0, "jump": 0, "level": 1, "hype_pts":[40, 105, 120, 350]},
         {"title": "We Will Rock You", "artist": "Queen", "file": "assets/mp3s/Queen - We Will Rock You.mp3",
-            "offset": 0.519, "bpm": 81.37, "speed": 0, "gravity": 0, "jump": 0, "level": 1, "hype_pts":[], "max_stars": 3},
+            "offset": 0.519, "bpm": 81.37, "speed": 0, "gravity": 0, "jump": 0, "level": 1, "hype_pts":[]},
         {"title": "What Makes You Beautiful", "artist": "One Direction", "file":"assets/mp3s/One direction - What Makes You Beautiful.mp3",
             "offset": 0.3, "bpm": 125.00, "speed": 0, "gravity": 0, "jump": 0, "level": 1, "hype_pts":[16,48,60], "max_stars": 3}
     ]
