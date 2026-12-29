@@ -636,8 +636,8 @@ function testEndScreen(){
     game_state = "end screen";
     toggleMenu();
     stars_collected = Math.floor(Math.random() * 20) + 4;
-    console.log("Stars collected: " + stars_collected);
-    frenzy_stars_collected = Math.floor(Math.random() * 4);
+    frenzy_stars_collected = Math.floor(Math.random() * 20) + 1;
+    console.log("All stars: " + (stars_collected + frenzy_stars_collected));
     score = Math.floor(Math.random() * 1000);
     streak = Math.floor(Math.random() * 50);
 
@@ -653,7 +653,6 @@ function renderEndScreen(){
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1.0;
-    let star_per_row = 12;
 
     ctx.fillStyle = "#5F3B36";
     ctx.font = "40px Squartiqa";
@@ -664,40 +663,45 @@ function renderEndScreen(){
     ctx.fillStyle="#0000FF";
 
     let box_offset = {x: (canvas.width - box_dimensions.w)/2, y: 70};
-    ctx.fillRect(box_offset.x, box_offset.y, box_dimensions.w, box_dimensions.h);
+    // ctx.fillRect(box_offset.x, box_offset.y, box_dimensions.w, box_dimensions.h);
 
     
     // draw the stars collected with frenzy stars at the back
-    let star_box_w = canvas.width * 0.8;  // width of the star box
     let num_stars = stars_collected + frenzy_stars_collected;
-    let star_w = Math.min(star_box_w / Math.min(num_stars, star_per_row), 60);
     let overall_max_stars = 50;
-    let max_rows = 2;
+    let max_rows = 3;
 
     let stars_per_row = Math.ceil(overall_max_stars / max_rows);
-    let star_h;
+    let star_h, star_w;
 
     if (num_stars < stars_per_row) {
         star_h = box_dimensions.h;
-        star_w = star_h;
-    } else {
+        star_w = box_dimensions.w / stars_per_row;
+    } else{
         star_h = box_dimensions.h / max_rows;
         star_w = box_dimensions.w / stars_per_row;
     }
 
-    let star_offset = (box_dimensions.w - (num_stars * star_w)) / 2;
+    if (star_w < star_h) {
+        star_h = star_w;
+    } else {
+        star_w = star_h;
+    }
+
+    // let star_offset = (box_dimensions.w - ( * star_w)) / 2;
+    let star_offset = 0;
 
     for(let i = 0; i < num_stars; i++){
-        let col = i % star_per_row;
-        let row = Math.floor(i / star_per_row);
+        let col = i % stars_per_row;
+        let row = Math.floor(i / stars_per_row);
         let x = box_offset.x + star_offset + (col * star_w);
         let y = box_offset.y + (row * star_h);
         if(i < stars_collected){
             ctx.drawImage(document.getElementById("starIMG"), x, y, star_w, star_h);
-            console.log(star_w + " " + star_h);
+            // console.log(star_w + " " + star_h);
         }else{
             ctx.drawImage(document.getElementById("frenzyStarIMG"), x, y, star_w, star_h);
-            console.log(star_w + " " + star_h);
+            // console.log(star_w + " " + star_h);
         }
     }
 
