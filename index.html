@@ -44,6 +44,11 @@
 				margin-top:10px;
 			}
 
+			/* other settings for testing and debugging */
+			#musicControls{
+				display: none;
+			}
+
 			/* song selection overlay (sits on top of the canvas) */
 			#levelSelectOuter{
 				width:100%;
@@ -338,7 +343,7 @@
 
 			
 			<div id="stats">
-				<div>
+				<div id="testButtons">
 					<button id="testPlay" onclick="selectSong('What Makes You Beautiful');">PLAY 1D</button>
 					<button id="testEnd" onclick="testEndScreen()">End Song</button>
 					<button id="playBtn2" onclick="playSong()">Play Song</button>
@@ -350,38 +355,40 @@
 					<button id='resetBtn' onclick="resetMusic()">Reset Song</button>
 				</div> -->
 				<audio id='audio'></audio>
-				<div id="gameStats">
-					<p id="level">Level: 0</p>
-					<p id="good_jumps">Good Jumps: 0</p>
-					<p id="hits">Hits: 0</p>	
-				</div>
-				<p id="debug">Debug: None</p>
+				<div id="musicControls">
+					<div id="gameStats">
+						<p id="level">Level: 0</p>
+						<p id="good_jumps">Good Jumps: 0</p>
+						<p id="hits">Hits: 0</p>	
+					</div>
+					<p id="debug">Debug: None</p>
 
-				<div id="settings">
-					<h3>Settings</h3>
-					<div class="setting checkbox">
-						<label><input type="checkbox" id="invincible" onchange="player.invincible = this.checked;" checked> Invincible Mode</label>
-					</div>
-					<div class="setting">
-						<label for="offsetMusic">Timing Calibration <span class="value" id="offsetMusicValue">0.00s</span></label>
-						<input type="range" id="offsetMusic" min="-0.5" max="0.5" step="0.01" value="0">
-					</div>
-					<div class="setting">
-						<label for="speed">Obstacle Speed <span class="value" id="speedValue">4</span></label>
-						<input type="range" id="speed" min="1" max="10" step="1" value="4" oninput="OBS_SPEED = Number(this.value);">
-					</div>
-					<div class="setting">
-						<label for="bpm">BPM <span class="value" id="bpmValue">80</span></label>
-						<input type="range" id="bpm" min="40" max="200" step="0.01" value="80" oninput="SONG_BPM = Number(this.value); ALL_OBSTACLES = []; resyncBeatSchedule();">
-					</div>
-					<div class="row">
-						<div class="setting">
-							<label for="jumpHeight">Jump Height (px)</label>
-							<input type="number" id="jumpHeight" min="40" max="200" step="5" value="100" oninput="JUMP_HEIGHT = Number(this.value);">
+					<div id="settings">
+						<h3>Settings</h3>
+						<div class="setting checkbox">
+							<label><input type="checkbox" id="invincible" onchange="player.invincible = this.checked;" checked> Invincible Mode</label>
 						</div>
 						<div class="setting">
-							<label for="airBeats">Air Time (beats)</label>
-							<input type="number" id="airBeats" min="0.25" max="1" step="0.05" value="0.75" oninput="AIR_BEATS = Number(this.value);">
+							<label for="offsetMusic">Timing Calibration <span class="value" id="offsetMusicValue">0.00s</span></label>
+							<input type="range" id="offsetMusic" min="-0.5" max="0.5" step="0.01" value="0">
+						</div>
+						<div class="setting">
+							<label for="speed">Obstacle Speed <span class="value" id="speedValue">4</span></label>
+							<input type="range" id="speed" min="1" max="10" step="1" value="4" oninput="OBS_SPEED = Number(this.value);">
+						</div>
+						<div class="setting">
+							<label for="bpm">BPM <span class="value" id="bpmValue">80</span></label>
+							<input type="range" id="bpm" min="40" max="200" step="0.01" value="80" oninput="SONG_BPM = Number(this.value); ALL_OBSTACLES = []; resyncBeatSchedule();">
+						</div>
+						<div class="row">
+							<div class="setting">
+								<label for="jumpHeight">Jump Height (px)</label>
+								<input type="number" id="jumpHeight" min="40" max="200" step="5" value="100" oninput="JUMP_HEIGHT = Number(this.value);">
+							</div>
+							<div class="setting">
+								<label for="airBeats">Air Time (beats)</label>
+								<input type="number" id="airBeats" min="0.25" max="1" step="0.05" value="0.75" oninput="AIR_BEATS = Number(this.value);">
+							</div>
 						</div>
 					</div>
 				</div>
@@ -408,7 +415,7 @@
         <img src="assets/imgs/star2.png" class="gameIMG" id="starIMG"> 
         <img src="assets/imgs/frenzyStar2.png" class="gameIMG" id="frenzyStarIMG"> 
         <img src="assets/imgs/spike.png" class="gameIMG" id="spikeIMG">	
-        <img src="assets/imgs/vines.png" class="gameIMG" id="vineIMG"> 
+        <img src="assets/imgs/vines2.png" class="gameIMG" id="vineIMG"> 
         <img src="assets/imgs/water2.png" class="gameIMG" id="waterIMG">
         <img src="assets/imgs/player1.png" class="gameIMG" id="player1IMG">
         <img src="assets/imgs/player2.png" class="gameIMG" id="player2IMG">

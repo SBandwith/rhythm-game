@@ -316,8 +316,8 @@ function showPeaksnBeats(){
 	let y = 300;
 
 	//beginning marker
-	ctx.fillStyle = "#ff0000";
-	ctx.fillRect(offsetX-4, y, 4,20);
+	// ctx.fillStyle = "#ff0000";
+	// ctx.fillRect(offsetX-4, y, 4,20);
 
 	// ctx.translate(marker, 0);
 
@@ -329,10 +329,10 @@ function showPeaksnBeats(){
 	// }
 
 	// //draw beats
-	ctx.fillStyle = "#000000";
-	for(let p=0;p<beats.length;p++){
-		ctx.fillRect(offsetX+1+(beats[p]), y+20, 1, 10);
-	}
+	// ctx.fillStyle = "#000000";
+	// for(let p=0;p<beats.length;p++){
+	// 	ctx.fillRect(offsetX+1+(beats[p]), y+20, 1, 10);
+	// }
 
 	//draw calculated beats
 	// if(bpm != 0 && song != null){
@@ -344,13 +344,13 @@ function showPeaksnBeats(){
 
 
 	//end marker
-	ctx.fillStyle = "#ff0000";
-	ctx.fillRect(canvas.width-offsetX, y, 4, 20);
+	// ctx.fillStyle = "#ff0000";
+	// ctx.fillRect(canvas.width-offsetX, y, 4, 20);
 
 
 	//marker
-	ctx.fillStyle = "#0000ff";
-	ctx.fillRect(offsetX+1+marker,y, 1,40);
+	// ctx.fillStyle = "#0000ff";
+	// ctx.fillRect(offsetX+1+marker,y, 1,40);
 
 	ctx.restore();
 

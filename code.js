@@ -4,7 +4,8 @@ var ctx = canvas.getContext("2d");
 canvas.width = 600;
 canvas.height = 400;
 
-var size = 16;
+var SPR_SIZE = 48;
+var DEBUG_BBOX = false;
 
 var GROUND_Y = 320;         // y of the top of the ground
 
@@ -12,8 +13,8 @@ var GROUND_Y = 320;         // y of the top of the ground
 // Everything is driven off the song clock so it can't drift away from the music
 // (the old version moved things "per frame", so the timing changed with the frame rate).
 var OBS_SPEED = 4;          // obstacle speed slider value; pixels per second = OBS_SPEED * 60
-var JUMP_HEIGHT = 100;      // how high the jump peaks (px)
-var AIR_BEATS = 0.75;       // how long the player is in the air, as a fraction of one beat
+var JUMP_HEIGHT = 150;      // how high the jump peaks (px)
+var AIR_BEATS = 1.25;       // how long the player is in the air, as a fraction of one beat (0.75 default)
 var MIN_AIR_TIME = 0.40;    // clamp so fast songs still give a usable jump (s)
 var MAX_AIR_TIME = 0.80;    // clamp so slow songs don't feel floaty (s)
 
@@ -73,16 +74,17 @@ function gameObj(x,y,w,h,img,img_offset=null){
 
 class Obstacle{
     // arriveTime = song time (s) when this obstacle is centred under the player
-    constructor(arriveTime, beatIndex, y, w, h){
+    constructor(arriveTime, beatIndex, y, w, h, img_offset=null){
         this.arriveTime = arriveTime;
         this.beatIndex = beatIndex;
         this.x = canvas.width;
         this.y = y;
         this.w = w;
         this.h = h;
+        this.img_offset = img_offset || {x:0,y:0};
         this.img = document.getElementById("spikeIMG");
         // slightly forgiving hitbox (spikes are pointy, the corners shouldn't count)
-        this.bbox = new bBox(4, 6, w - 8, h - 6);
+        this.bbox = new bBox(w*0.25, h*0.25, w*0.75, h*0.75);
         this.alive = true;
         this.hit = false;       // did this obstacle hit the player?
         this.passed = false;    // has it gone past the player yet?
@@ -98,7 +100,7 @@ class Obstacle{
 
     render(ctx, multiplier=1){
         if(this.alive && this.img != null) {
-            ctx.drawImage(this.img, this.x, this.y, Math.floor(this.w*multiplier), Math.floor(this.h*multiplier));
+            ctx.drawImage(this.img, this.x+this.img_offset.x, this.y+this.img_offset.y, Math.floor(this.w*multiplier), Math.floor(this.h*multiplier));
         }
     }
 }
@@ -125,8 +127,11 @@ function randomObstacle(obs) {
         obs.img = document.getElementById("spikeIMG");
     } else if (randomNum == 1) {
         obs.img = document.getElementById("waterIMG");
+        obs.w *= 1.2;
+        obs.img_offset = {x:-15,y:-15};
     } else {
         obs.img = document.getElementById("vineIMG");
+        obs.img_offset = {x:0,y:-8};
     } 
     return obs;
 }
@@ -138,7 +143,8 @@ function bBox(x,y,w,h){
     this.h = h;
 }
 
-var player = new gameObj(100,GROUND_Y-32,20,32,document.getElementById("player1Img"),{x:-21,y:-20});
+// old img offset = {x:-21,y:-20}
+var player = new gameObj(100,GROUND_Y-SPR_SIZE,20,SPR_SIZE,document.getElementById("player1Img"),{x:-SPR_SIZE*0.75,y:-SPR_SIZE*0.7});
 var ground = new gameObj(0,GROUND_Y,canvas.width,100,null);
 
 var ALL_OBJS = [player];
@@ -227,7 +233,7 @@ function beatSpacing(){
 
 // how long an obstacle is on screen before it reaches the player
 function lookAhead(){
-    return (canvas.width - playerCenterX() + 32) / obsSpeedPx();
+    return (canvas.width - playerCenterX() + SPR_SIZE) / obsSpeedPx();
 }
 
 // the player should PRESS jump on beat k, and the obstacle is under them at the
@@ -257,7 +263,7 @@ function scheduleObstacles(t){
         // if a hype point is scheduled for this beat, spawn a frenzy star
         let hypePoint = SONG_HYPE_PTS.includes(k);
         if(hypePoint){
-            let o = new FrenzyStar(arriveTimeForBeat(k), k, GROUND_Y - JUMP_HEIGHT - 32, 32, 32);
+            let o = new FrenzyStar(arriveTimeForBeat(k), k, GROUND_Y - JUMP_HEIGHT - SPR_SIZE, SPR_SIZE*0.75, SPR_SIZE*0.75);
             ALL_OBJS.push(o);
             ALL_STARS.push(o);
             has_star = true;
@@ -270,7 +276,7 @@ function scheduleObstacles(t){
             continue;   // we skipped ahead (seek / lag spike): don't spawn obstacles mid-screen
         
         // add the obstacle
-        let o = new Obstacle(arriveTimeForBeat(k), k, GROUND_Y-32, 32, 32);
+        let o = new Obstacle(arriveTimeForBeat(k), k, GROUND_Y-SPR_SIZE, SPR_SIZE, SPR_SIZE);
         o = randomObstacle(o);
 
         // console.log(o);
@@ -302,9 +308,9 @@ function generateStar(){
     let chance = starChance(); // 10% chance for now, can be adjusted based on song duration and remaining stars
 
     if(Math.random() < chance){
-        let y = GROUND_Y - JUMP_HEIGHT - 32; // place the star above the ground
-        let w = 32;
-        let h = 32;
+        let y = GROUND_Y - JUMP_HEIGHT - SPR_SIZE/2; // place the star above the ground
+        let w = SPR_SIZE*0.75;
+        let h = SPR_SIZE*0.75;
         let arriveTime = songTime() + lookAhead();
         let beatIndex = nextBeat;
         let star = new Star(arriveTime, beatIndex, y, w, h);
@@ -345,11 +351,11 @@ function onGround(spr) {
 // how early/late (s) a jump can be and still clear an obstacle
 function timingWindow(){
     let T = airTime();
-    let obsTop = 270 + 6;                              // top of obstacle hitbox
+    let obsTop = 276;                              // top of obstacle hitbox
     let needRise = GROUND_Y - obsTop;                  // how far the player's feet must rise
     if(needRise >= JUMP_HEIGHT) return 0;
     let timeAbove = T * Math.sqrt(1 - needRise / JUMP_HEIGHT);
-    let crossTime = (player.bbox.w + (32 - 8)) / obsSpeedPx();
+    let crossTime = (player.bbox.w + (SPR_SIZE - 8)) / obsSpeedPx();
     return Math.max(0, (timeAbove - crossTime) / 2);
 }
 
@@ -369,7 +375,8 @@ function renderMainGame(){
     // ctx.fillStyle = "#00ff00";
     // ctx.fillRect(0,GROUND_Y,canvas.width,100);
 
-    ctx.fillStyle = "#F00";
+    // render the ground
+    // ctx.fillStyle = "#F00";
     ctx.fillRect(0,GROUND_Y,canvas.width,2)
 
     // beat pulse under the player: flashes when you should press jump
@@ -386,7 +393,7 @@ function renderMainGame(){
             ctx.globalAlpha = 0.5;
             ctx.fillStyle = "#560000"; // red color to indicate cooldown
         }
-        ctx.drawImage(player.img, player.x+player.img_offset.x, player.y+player.img_offset.y, 64,64);
+        ctx.drawImage(player.img, player.x+player.img_offset.x, player.y+player.img_offset.y, SPR_SIZE*2,SPR_SIZE*2);
         ctx.globalAlpha = 1; // reset alpha after drawing
     }
 
@@ -429,10 +436,12 @@ function renderMainGame(){
 
     // current jumps in a row
     ctx.fillStyle = "#0008ff";
+    ctx.textAlign = "center";
     ctx.font = "24px Squartiqa, Impact, sans-serif";
-    ctx.fillText(good_jumps, (canvas.width/2)-12, 10);
+    ctx.fillText("Jumps: " + good_jumps, (canvas.width/2), 10);
 
     // star count
+    ctx.textAlign = "left";
     ctx.fillStyle = "#5F3B36";
     ctx.drawImage(starIMG, canvas.width-200, 8, 32, 32);
     ctx.font = "24px Squartiqa, Impact, sans-serif";
@@ -456,23 +465,24 @@ function renderMainGame(){
     // DEBUG: show the current beat #
     ctx.fillStyle = "#fff";
     ctx.font = "bold 24px Arial";
-    ctx.fillText("Beat #: " +  (nextBeat-4), canvas.width/2, canvas.height-50);
+    // ctx.fillText("Beat #: " +  (nextBeat-4), canvas.width/2, canvas.height-50);
 
 
     // DEBUG: render the bounding boxes of all objects
 
     // debug render the bounding boxes of all objects
-    ALL_OBJS.forEach(function(obj) {
-        if(!obj)
-            return;
-        ctx.strokeStyle = "#ff0000";
-        ctx.strokeRect(obj.bbox.x + obj.x, obj.bbox.y + obj.y, obj.bbox.w, obj.bbox.h);
-    });
+    if(DEBUG_BBOX){
+        ALL_OBJS.forEach(function(obj) {
+            if(!obj)
+                return;
+            ctx.strokeStyle = "#ff0000";
+            ctx.strokeRect(obj.bbox.x + obj.x, obj.bbox.y + obj.y, obj.bbox.w, obj.bbox.h);
+        });
 
-    ctx.strokeStyle = "#0000ff";
-    ctx.strokeRect(player.bbox.x + player.x, player.bbox.y + player.y, player.bbox.w, player.bbox.h);
+        ctx.strokeStyle = "#0000ff";
+        ctx.strokeRect(player.bbox.x + player.x, player.bbox.y + player.y, player.bbox.w, player.bbox.h);
 
-
+    }
 
 
 	ctx.restore();
@@ -699,9 +709,15 @@ function renderEndScreen(){
     // let star_offset = (box_dimensions.w - ( * star_w)) / 2;
     let star_offset = 0;
 
+    let full_rows = Math.floor(num_stars / stars_per_row);
+
     for(let i = 0; i < num_stars; i++){
         let col = i % stars_per_row;
         let row = Math.floor(i / stars_per_row);
+
+        if(row < full_rows) star_offset = 0;
+        else star_offset = (box_dimensions.w - (num_stars % stars_per_row) * star_w) / 2;
+
         let x = box_offset.x + star_offset + (col * star_w);
         let y = box_offset.y + (row * star_h);
         if(i < stars_collected){
