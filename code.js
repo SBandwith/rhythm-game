@@ -636,6 +636,7 @@ function testEndScreen(){
     game_state = "end screen";
     toggleMenu();
     stars_collected = Math.floor(Math.random() * 20) + 4;
+    console.log("Stars collected: " + stars_collected);
     frenzy_stars_collected = Math.floor(Math.random() * 4);
     score = Math.floor(Math.random() * 1000);
     streak = Math.floor(Math.random() * 50);
@@ -658,21 +659,45 @@ function renderEndScreen(){
     ctx.font = "40px Squartiqa";
     ctx.textAlign = "center";
     ctx.fillText("YOU WIN!!!", canvas.width / 2, 50);
- 
+    
+    let box_dimensions = {w: canvas.width * 0.8, h: 90};
+    ctx.fillStyle="#0000FF";
+
+    let box_offset = {x: (canvas.width - box_dimensions.w)/2, y: 70};
+    ctx.fillRect(box_offset.x, box_offset.y, box_dimensions.w, box_dimensions.h);
+
+    
     // draw the stars collected with frenzy stars at the back
     let star_box_w = canvas.width * 0.8;  // width of the star box
     let num_stars = stars_collected + frenzy_stars_collected;
     let star_w = Math.min(star_box_w / Math.min(num_stars, star_per_row), 60);
+    let overall_max_stars = 50;
+    let max_rows = 2;
 
-    // let offsetX = star_w * Math.min(num_stars, star_per_row) / 2;
+    let stars_per_row = Math.ceil(overall_max_stars / max_rows);
+    let star_h;
+
+    if (num_stars < stars_per_row) {
+        star_h = box_dimensions.h;
+        star_w = star_h;
+    } else {
+        star_h = box_dimensions.h / max_rows;
+        star_w = box_dimensions.w / stars_per_row;
+    }
+
+    let star_offset = (box_dimensions.w - (num_stars * star_w)) / 2;
 
     for(let i = 0; i < num_stars; i++){
-        let x = ((canvas.width - star_box_w) / 2 + (i%star_per_row) * star_w);
-        let y = 70 + Math.floor(i / star_per_row) * star_w;
+        let col = i % star_per_row;
+        let row = Math.floor(i / star_per_row);
+        let x = box_offset.x + star_offset + (col * star_w);
+        let y = box_offset.y + (row * star_h);
         if(i < stars_collected){
-            ctx.drawImage(document.getElementById("starIMG"), x, y, star_w, star_w);
+            ctx.drawImage(document.getElementById("starIMG"), x, y, star_w, star_h);
+            console.log(star_w + " " + star_h);
         }else{
-            ctx.drawImage(document.getElementById("frenzyStarIMG"), x, y, star_w, star_w);
+            ctx.drawImage(document.getElementById("frenzyStarIMG"), x, y, star_w, star_h);
+            console.log(star_w + " " + star_h);
         }
     }
 
