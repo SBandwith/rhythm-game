@@ -2,9 +2,13 @@
 	<head>
 		<title>Rhythm Game</title>
 		<style>
+			html {
+			touch-action: manipulation;
+			}
 			body{
 				background-color:#ffffff;
 				text-align: center;
+				touch-action: manipulation;
 			}
 			#gameArea{
 				width:720px;
@@ -128,6 +132,59 @@
 				font-weight: bold;
 				font-family: 'Squartiqa', sans-serif;
 			}
+
+
+
+			/* game selection overlay (sits on top of the canvas) */
+			#gameOuter{
+				width:100%;
+				height:100%;
+				z-index:3;
+				position: absolute;
+				bottom:0;
+				left:0;
+				box-sizing: border-box;
+				padding: 80px 12px 20px;	/* leave room for the title drawn on the canvas */
+				display:block;
+				font-family: 'Squartiqa', sans-serif;
+				/* border:2px solid #00ff00; */
+			}
+			#gameOuter.hidden{
+				display:none;
+			}
+			#gameOuter.paused{
+				background: rgba(255, 255, 255, 0.5);
+			}
+			#pauseBtn{
+				cursor: pointer;
+				/* border: 2px solid #00ff00; */
+				padding: 5px;
+				background-image: url('assets/imgs/pause-button.png');
+				background-size: cover;
+				background-repeat: no-repeat;
+				background-position: center;
+				width: 40px;
+				height: 40px;
+				position: absolute;
+				bottom: 8px;
+				left: 8px;
+			}
+			#pauseMSG{
+				display:none;
+				text-align: center;
+				font-size: 48px;
+				color: #5F3B36;
+				margin: 60px auto;
+				font-weight: bold;
+
+			}
+			#pauseMSG.show{
+				display:block;
+			}
+			#pauseBtn.paused{
+				background-image: url('assets/imgs/play.png');
+			}
+			/* pause button: <a href="https://www.flaticon.com/free-icons/pause-button" title="pause button icons">Pause button icons created by kliwir art - Flaticon</a> */
 
 
 			/* End screen */
@@ -264,6 +321,11 @@
 					<button id="nextSet" class="arrow" onclick="changeSongPage(1)">&#9654;</button>
 				</div>
 
+				<div id="gameOuter">
+					<div id="pauseMSG">Game Paused</div>
+					<div id="pauseBtn" onclick="togglePause()"></div>
+
+				</div>
 				<div id="endMenuOuter">
 					<div id="endMenuInner">
 						<button class="endBtn" onclick="repeatSong()">Play Again</button>

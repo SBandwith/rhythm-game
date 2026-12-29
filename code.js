@@ -17,7 +17,8 @@ var AIR_BEATS = 0.75;       // how long the player is in the air, as a fraction 
 var MIN_AIR_TIME = 0.40;    // clamp so fast songs still give a usable jump (s)
 var MAX_AIR_TIME = 0.80;    // clamp so slow songs don't feel floaty (s)
 
-var GAME_OVER = true;
+var GAME_OVER = true;       // game over flag
+var game_paused = false;    // pause flag
 
 var SONG_BPM = 80;          // beats per minute of the current song
 var SONG_NAME = "None";     // name of the current song
@@ -559,12 +560,19 @@ function toggleMenu(){
     if(game_state == "level select"){
         document.getElementById("levelSelectOuter").style.display = "flex";
         document.getElementById("endMenuOuter").style.display = "none";
+        document.getElementById("gameOuter").style.display = "none";
     }else if(game_state == "end screen"){
         document.getElementById("levelSelectOuter").style.display = "none";
         document.getElementById("endMenuOuter").style.display = "flex";
+        document.getElementById("gameOuter").style.display = "none";
+    }else if(game_state == "main game"){
+        document.getElementById("levelSelectOuter").style.display = "none";
+        document.getElementById("endMenuOuter").style.display = "none";
+        document.getElementById("gameOuter").style.display = "block";
     }else{
         document.getElementById("levelSelectOuter").style.display = "none";
         document.getElementById("endMenuOuter").style.display = "none";
+        document.getElementById("gameOuter").style.display = "none";
     }
 }
 
@@ -856,6 +864,20 @@ function update(){
 
 //////////////   GAME LOOP FUNCTIONS   //////////////////
 
+// toggle pause
+function togglePause(){
+    game_paused = !game_paused;
+    document.getElementById("gameOuter").classList.toggle("paused");
+    document.getElementById("pauseBtn").classList.toggle("paused");
+    document.getElementById("pauseMSG").classList.toggle("show");
+
+    // pause music and everything else
+    if(game_paused)
+        aud.pause();
+    else
+        aud.play();
+}
+
 //game initialization function
 function init(){
     player.img = document.getElementById("player1IMG");
@@ -893,19 +915,21 @@ function main(){
 	canvas.focus();
 
 	//panCamera();
-    update();
+    if(!game_paused)
+        update();
 	render();
     renderBEAT();
 
 	//keyboard ticks
-	var akey = anyKey();
-	if(akey && kt == 0){
-		kt = setInterval(function(){keyTick+=1}, 75);
-	}else if(!akey){
-		clearInterval(kt);
-		kt = 0;
-		keyTick=0;
-	}
+	// var akey = anyKey();
+	// if(akey && kt == 0){
+	// 	kt = setInterval(function(){keyTick+=1}, 75);
+	// }else if(!akey){
+	// 	clearInterval(kt);
+	// 	kt = 0;
+	// 	keyTick=0;
+	// }
+
 
 	if(song != null)
 		marker = (aud.currentTime * (canvas.width-2*offsetX) / aud.duration)
@@ -963,6 +987,8 @@ function anyActionKey(){
 	return (keys[a_key] || keys[b_key]);
 }
 
+var jumpDown = false;
+
 
 /////////////////   HTML5 FUNCTIONS  //////////////////
 
@@ -972,8 +998,10 @@ document.body.addEventListener("keydown", function (e) {
 		keys[e.code] = true;
 	}else if(inArr(actionKeySet, e.code)){
 		// one jump per press (holding space no longer auto-jumps), timed at the key press
-		if(e.code == space_key && !e.repeat)
+		if(e.code == space_key && !e.repeat){
 			jumpQueued = songTime();
+            jumpDown = true;
+        }
 		keys[e.code] = true;
 	}
 });
@@ -981,8 +1009,11 @@ document.body.addEventListener("keydown", function (e) {
 
 // touchscreen down
 document.body.addEventListener("pointerdown", function (e) {
-    if(game_state == "main game" && !e.repeat)
+    if(game_state == "main game" && !e.repeat){
         jumpQueued = songTime();
+        jumpDown = true;
+    }
+        
 });
 
 //check for key released
@@ -992,15 +1023,13 @@ document.body.addEventListener("keyup", function (e) {
 	}else if(inArr(actionKeySet, e.code)){
 		keys[e.code] = false;
 	}
+    if (e.code == space_key)
+        jumpDown = false;
 });
 
 //check for key released
 document.body.addEventListener("pointerup", function (e) {
-	if(inArr(moveKeySet, e.code)){
-		keys[e.code] = false;
-	}else if(inArr(actionKeySet, e.code)){
-		keys[e.code] = false;
-	}
+	jumpDown = false;
 });
 
 //prevent scrolling with the game
@@ -1010,6 +1039,11 @@ window.addEventListener("keydown", function(e) {
     }
 }, false);
 
+
+// prevent double click zoom
+document.addEventListener('dblclick', function(event) {
+  event.preventDefault();
+}, { passive: false });
 
 
 
